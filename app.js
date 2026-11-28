@@ -246,11 +246,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       window.floodMap = map;
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        subdomains: 'abcd',
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
+        attribution: '&copy; OpenStreetMap contributors'
       }).addTo(map);
+
 
       const layerGroups = {
         zones:    L.layerGroup().addTo(map),
