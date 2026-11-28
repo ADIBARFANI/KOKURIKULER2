@@ -1281,3 +1281,7 @@ body {
 @media (min-width: 1024px) {
   .app-shell { max-width: 820px; }
 }
+
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+}
