@@ -11,8 +11,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-
-  <!-- Strict relative path — GitHub Pages safe -->
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -25,11 +23,18 @@
   <section id="page-beranda" class="page-section active">
 
     <div class="page-head">
-      <div>
+      <div style="min-width:0">
         <p class="page-sub">Selamat datang di SIRANA</p>
-        <h1 class="page-title">Jakarta Selatan</h1>
+        <h1 class="page-title" id="home-location">Mendeteksi lokasi...</h1>
       </div>
-      <div style="display:flex;gap:8px">
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button class="icon-btn" id="gps-refresh" type="button" title="Deteksi Lokasi Saya" aria-label="Deteksi Lokasi Saya">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="7"/>
+            <circle cx="12" cy="12" r="2" fill="currentColor"/>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+          </svg>
+        </button>
         <button class="icon-btn" type="button" aria-label="Notifikasi">
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
         </button>
@@ -39,42 +44,38 @@
       </div>
     </div>
 
-    <div class="hero-alert">
+    <div class="hero-alert" id="hero-alert" data-risk="siaga2">
       <div class="hero-top">
-        <span class="badge danger"><span class="dot"></span> SIAGA 2</span>
+        <span class="badge danger" id="hero-badge"><span class="dot"></span> SIAGA 2</span>
         <span class="hero-clock">
           <svg class="ic" style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           <span id="live-clock">--:--</span> WIB
         </span>
       </div>
 
-      <h2 class="hero-title">Waspada Banjir Kiriman</h2>
-      <p class="hero-sub">
+      <h2 class="hero-title" id="hero-title">Waspada Banjir</h2>
+      <p class="hero-sub" id="hero-sub">
         <svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 8c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"/><path d="M2 14c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"/></svg>
-        Pintu Air Manggarai · DAS Ciliwung Hulu
+        <span id="hero-river">Memuat wilayah...</span>
       </p>
 
       <div class="hero-stats">
         <div class="stat">
           <span class="stat-label">TMA</span>
-          <span class="stat-value danger-txt">720 <small>cm</small></span>
+          <span class="stat-value danger-txt" id="hero-tma">—<small>cm</small></span>
         </div>
         <div class="stat">
           <span class="stat-label">Estimasi</span>
-          <span class="stat-value warn-txt">2 <small>j 15m</small></span>
+          <span class="stat-value warn-txt" id="hero-eta">—</span>
         </div>
         <div class="stat">
           <span class="stat-label">Tren</span>
-          <span class="stat-value danger-txt" style="display:flex;align-items:center;gap:4px">
-            Naik
-            <svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
-          </span>
+          <span class="stat-value danger-txt" id="hero-trend" style="display:flex;align-items:center;gap:4px">—</span>
         </div>
       </div>
 
-      <p class="hero-note">
-        Kenaikan muka air terdeteksi sejak 14.00 WIB. Warga di bantaran Kali Ciliwung
-        diminta bersiap evakuasi ke posko terdekat.
+      <p class="hero-note" id="hero-note">
+        Memuat data lingkungan sekitar lokasi Anda...
       </p>
 
       <div class="hero-actions">
@@ -123,7 +124,7 @@
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.6 3 8 7 9.5 4-1.5 7-4.9 7-9.5V6l-7-3Z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
         </span>
         <span>
-          <span class="contact-name">BPBD DKI</span>
+          <span class="contact-name">BPBD</span>
           <span class="contact-num">112</span>
         </span>
       </a>
@@ -169,7 +170,7 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">Peta Banjir</h1>
-        <p class="page-sub">WebGIS sensor TMA &amp; titik evakuasi real-time</p>
+        <p class="page-sub" id="map-location">Menyesuaikan dengan lokasi Anda...</p>
       </div>
       <span class="badge accent">Live</span>
     </div>
@@ -183,13 +184,20 @@
 
     <div class="map-wrap">
       <div id="floodMap" style="height: 360px; width: 100%; border-radius: 16px; z-index: 1;"></div>
+      <button id="map-recenter" class="map-recenter-btn" type="button" title="Pusatkan ke Lokasi Saya" aria-label="Pusatkan ke Lokasi Saya">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="7"/>
+          <circle cx="12" cy="12" r="2" fill="currentColor"/>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+        </svg>
+      </button>
     </div>
 
     <div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 14px">
       <span style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-2)"><span class="legend-dot" style="background:#34A853"></span>Aman (&lt; 550 cm)</span>
       <span style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-2)"><span class="legend-dot" style="background:#FBBC04"></span>Waspada (550–650 cm)</span>
       <span style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-2)"><span class="legend-dot" style="background:#EA4335"></span>Bahaya (&gt; 650 cm)</span>
-      <span style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-2)"><span class="legend-dot" style="background:#8AB4F8"></span>Posko Evakuasi</span>
+      <span style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-2)"><span class="legend-dot" style="background:#8AB4F8"></span>Posko / Lokasi Anda</span>
     </div>
 
   </section>
@@ -202,7 +210,7 @@
     <div class="search-wrap">
       <div class="search-bar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="city-search" type="text" autocomplete="off" placeholder="Cari lokasi atau wilayah hulu sungai..." />
+        <input id="city-search" type="text" autocomplete="off" placeholder="Cari lokasi di seluruh Indonesia..." />
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
       </div>
       <div id="search-suggestions" class="search-suggestions"></div>
@@ -210,7 +218,7 @@
 
     <div style="margin:0 2px 14px">
       <h1 class="weather-title">Cuaca</h1>
-      <p class="weather-loc" id="weather-location">Jakarta Pusat • DKI Jakarta</p>
+      <p class="weather-loc" id="weather-location">Mendeteksi lokasi...</p>
     </div>
 
     <div class="alert-card">
@@ -218,30 +226,29 @@
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 13.4a4 4 0 0 1-.4-7.97 5.5 5.5 0 0 1 10.62-1.1A3.75 3.75 0 0 1 17.5 13.4h-10.9Z"/><path d="M8 16.5v2.4M12 16.5v2.4M16 16.5v2.4"/></svg>
       </span>
       <div>
-        <h3>Hujan diperkirakan akan turun sore ini</h3>
-        <p>Hujan ringan hingga sedang dari pukul 12.30 akan terus berlanjut melebihi pukul 18.00</p>
+        <h3 id="alert-title">Memuat prakiraan cuaca...</h3>
+        <p id="alert-sub">Data cuaca sedang diambil dari satelit.</p>
       </div>
     </div>
 
     <div class="card weather-hero">
-
       <div class="weather-main">
         <div style="display:flex;align-items:flex-start">
-          <span class="temp-big" id="cur-temp">24</span>
+          <span class="temp-big" id="cur-temp">—</span>
           <span class="temp-deg">°</span>
         </div>
 
-        <div class="weather-icon">
+        <div class="weather-icon" id="hero-weather-icon">
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6.6 15.4a4 4 0 0 1-.4-7.97 5.5 5.5 0 0 1 10.62-1.1A3.75 3.75 0 0 1 17.5 15.4h-10.9Z" fill="#B7BEC7"/></svg>
         </div>
 
         <div class="weather-meta">
-          <p class="weather-cond" id="cur-cond">Berawan</p>
-          <p class="weather-feels">Terasa seperti <span id="cur-feels">26</span>°</p>
+          <p class="weather-cond" id="cur-cond">Memuat</p>
+          <p class="weather-feels">Terasa seperti <span id="cur-feels">—</span>°</p>
         </div>
       </div>
 
-      <div class="hourly-strip"></div>
+      <div class="hourly-strip" id="hourly-strip"></div>
 
       <div class="landscape" aria-hidden="true">
         <svg viewBox="0 0 400 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
@@ -288,7 +295,7 @@
           </span>
           <span>
             <span class="acc-title">Presipitasi</span>
-            <span class="acc-sub">70% peluang hujan</span>
+            <span class="acc-sub" id="precip-sub">Memuat...</span>
           </span>
           <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
@@ -296,20 +303,11 @@
           <div class="acc-content">
             <div class="acc-inner">
               <p class="acc-label">Curah hujan per jam (mm/jam)</p>
-              <div class="rain-bars">
-                <div class="rain-bar-col"><span class="rain-bar-val">0.4</span><div class="rain-bar" style="height:4px;background:#8AB4F8"></div></div>
-                <div class="rain-bar-col"><span class="rain-bar-val">1.1</span><div class="rain-bar" style="height:11px;background:#8AB4F8"></div></div>
-                <div class="rain-bar-col"><span class="rain-bar-val">2.4</span><div class="rain-bar" style="height:24px;background:#8AB4F8"></div></div>
-                <div class="rain-bar-col"><span class="rain-bar-val">5.2</span><div class="rain-bar" style="height:52px;background:#FBBC04"></div></div>
-                <div class="rain-bar-col"><span class="rain-bar-val">6.8</span><div class="rain-bar" style="height:68px;background:#EA4335"></div></div>
-                <div class="rain-bar-col"><span class="rain-bar-val">3.4</span><div class="rain-bar" style="height:34px;background:#FBBC04"></div></div>
-              </div>
-              <div class="rain-labels">
-                <span>Now</span><span>07</span><span>08</span><span>09</span><span>10</span><span>11</span>
-              </div>
+              <div class="rain-bars" id="rain-bars"></div>
+              <div class="rain-labels" id="rain-labels"></div>
               <div class="acc-note">
                 <svg class="ic" style="width:15px;height:15px;color:#FBBC04;margin-top:1px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
-                <span>Risiko hujan di DAS hulu: <strong style="color:#FBBC04">Tinggi</strong> — potensi kenaikan TMA 2–4 jam ke depan.</span>
+                <span id="upstream-note">Memuat data DAS hulu...</span>
               </div>
             </div>
           </div>
@@ -323,7 +321,7 @@
           </span>
           <span>
             <span class="acc-title">Angin</span>
-            <span class="acc-sub">5 km/j</span>
+            <span class="acc-sub" id="wind-sub">Memuat...</span>
           </span>
           <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
@@ -331,8 +329,8 @@
           <div class="acc-content">
             <div class="acc-inner">
               <div class="acc-grid">
-                <div class="acc-cell"><small>Arah angin</small><strong>Barat Daya</strong></div>
-                <div class="acc-cell"><small>Kecepatan hembusan</small><strong>14 km/j</strong></div>
+                <div class="acc-cell"><small>Arah angin</small><strong id="wind-dir">—</strong></div>
+                <div class="acc-cell"><small>Kecepatan hembusan</small><strong id="wind-gust">—</strong></div>
               </div>
             </div>
           </div>
@@ -346,20 +344,20 @@
           </span>
           <span>
             <span class="acc-title">Kelembapan</span>
-            <span class="acc-sub">87%</span>
+            <span class="acc-sub" id="humidity-sub">Memuat...</span>
           </span>
           <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="acc-body">
           <div class="acc-content">
             <div class="acc-inner">
-              <div class="hum-row"><span>Titik embun</span><strong>22°</strong></div>
-              <div class="hum-row"><span>Kejenuhan tanah</span><strong>76%</strong></div>
+              <div class="hum-row"><span>Titik embun</span><strong id="dew-point">—</strong></div>
+              <div class="hum-row"><span>Kejenuhan tanah</span><strong id="soil-value">—</strong></div>
               <div class="progress" style="margin:6px 0 10px">
-                <div class="progress-bar" style="width:76%;background:#8AB4F8"></div>
+                <div class="progress-bar" id="soil-bar" style="width:0%;background:#8AB4F8"></div>
               </div>
-              <p style="font-size:11px;color:var(--text-2);line-height:1.6">
-                Tanah mendekati jenuh — air hujan tidak terserap, limpasan permukaan meningkat drastis.
+              <p style="font-size:11px;color:var(--text-2);line-height:1.6" id="soil-note">
+                Data kelembapan tanah sedang dimuat...
               </p>
             </div>
           </div>
