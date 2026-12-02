@@ -1,7 +1,6 @@
 /* ================================================================
    SIRANA — app.js
-   Live GPS + Open-Meteo weather + dynamic flood risk & local map
-   All logic wrapped in DOMContentLoaded + isolated try/catch.
+   GPS + Open-Meteo + dynamic themes + flood impact + hourly sync
    ================================================================ */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -47,6 +46,19 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ----------------------------------------------------------------
+     SPLASH SCREEN
+     ---------------------------------------------------------------- */
+  try {
+    const splash = document.getElementById('splash-screen');
+    if (splash) {
+      setTimeout(() => {
+        splash.classList.add('hidden');
+        setTimeout(() => { try { splash.remove(); } catch {} }, 650);
+      }, 1100);
+    }
+  } catch (e) { console.error('[Splash]', e); }
+
+  /* ----------------------------------------------------------------
      STATE
      ---------------------------------------------------------------- */
   const state = {
@@ -54,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
     lon: 106.8456,
     locationName: 'Jakarta',
     locationProvince: '',
-    locationSource: 'fallback',   // 'gps' | 'search' | 'fallback'
+    locationSource: 'fallback',
     weather: null,
     floodRisk: 'aman',
     userReports: [],
@@ -63,7 +75,10 @@ document.addEventListener('DOMContentLoaded', () => {
     map: null,
     mapLayers: null,
     mapFilter: 'all',
-    gpsInFlight: false
+    gpsInFlight: false,
+    selectedDayIdx: 0,
+    theme: 'cloudy',
+    lightningTimer: null
   };
 
   const DEFAULT_LOCATION = { lat: -6.2088, lon: 106.8456, name: 'Jakarta' };
@@ -104,7 +119,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!state.map) initMap(state.lat, state.lon);
             if (state.map) {
               state.map.invalidateSize();
-              // Re-fit to bounds AFTER container has proper size
               if (state.mapLayers) {
                 const bounds = L.latLngBounds([[state.lat, state.lon]]);
                 Object.values(state.mapLayers).forEach(g => {
@@ -393,6 +407,18 @@ document.addEventListener('DOMContentLoaded', () => {
     return { text: 'Berawan', icon: 'cloud' };
   }
 
+  function getWeatherTheme(code) {
+    code = Number(code) || 0;
+    if (code === 0 || code === 1) return 'clear';
+    if (code === 2 || code === 3 || code === 45 || code === 48) return 'cloudy';
+    if (code >= 51 && code <= 67) return 'rain';
+    if (code >= 71 && code <= 77) return 'cloudy';
+    if (code >= 80 && code <= 82) return 'rain';
+    if (code >= 85 && code <= 86) return 'cloudy';
+    if (code >= 95 && code <= 99) return 'thunder';
+    return 'cloudy';
+  }
+
   function iconSVG(type) {
     const cloudBase = (y = 0) =>
       `<path d="M6.6 ${15.4 + y}a4 4 0 0 1-.4-7.97 5.5 5.5 0 0 1 10.62-1.1A3.75 3.75 0 0 1 17.5 ${15.4 + y}h-10.9Z" fill="#B7BEC7"/>`;
@@ -462,7 +488,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function generateMockWeather() {
     const now = new Date();
     const hourlyTime = [], hourlyTemps = [], hourlyCodes = [], hourlyProb = [], hourlyPrecip = [];
-    for (let i = 0; i < 48; i++) {
+    for (let i = 0; i < 168; i++) {
       const t = new Date(now.getTime() + i * 3600000);
       const iso = t.toISOString().slice(0, 13) + ':00';
       hourlyTime.push(iso);
@@ -707,7 +733,188 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ----------------------------------------------------------------
-     12. RENDER: BERANDA
+     12. THEME + LANDSCAPE + PARTICLES
+     ---------------------------------------------------------------- */
+  function getLandscapeSVG(theme) {
+    const skyStops = {
+      clear: `<stop offset="0%" stop-color="#1b2838"/><stop offset="60%" stop-color="#2a3442"/><stop offset="100%" stop-color="#2b241d"/>`,
+      cloudy: `<stop offset="0%" stop-color="#1e2229"/><stop offset="100%" stop-color="#282c34"/>`,
+      rain: `<stop offset="0%" stop-color="#16242f"/><stop offset="100%" stop-color="#1c2833"/>`,
+      thunder: `<stop offset="0%" stop-color="#191828"/><stop offset="100%" stop-color="#231d2b"/>`
+    };
+    const colors = {
+      clear: { r1: '#4b7fa8', r2: '#2c5875', h1: '#2f6b45', h2: '#245434', h3: '#1a3d24' },
+      cloudy: { r1: '#3d5f78', r2: '#2a4459', h1: '#3a4a48', h2: '#2c3a38', h3: '#1f2b2a' },
+      rain: { r1: '#2a5570', r2: '#1a3d52', h1: '#1e4838', h2: '#153626', h3: '#0f2a1e' },
+      thunder: { r1: '#2a3f5e', r2: '#1a2c44', h1: '#1f2c40', h2: '#162033', h3: '#0e1828' }
+    }[theme] || { r1: '#3d5f78', r2: '#2a4459', h1: '#3a4a48', h2: '#2c3a38', h3: '#1f2b2a' };
+
+    let extras = '';
+    if (theme === 'clear') {
+      extras = `
+        <circle cx="310" cy="28" r="26" fill="url(#lsSunGlow)" class="sun-glow"/>
+        <circle cx="310" cy="28" r="10" fill="#FBBC04"/>
+        <g stroke="#FBBC04" stroke-width="0.7" stroke-linecap="round" opacity="0.5">
+          <path d="M310 12v-3M310 47v3M295 28h-3M325 28h3"/>
+        </g>
+      `;
+    } else if (theme === 'cloudy') {
+      extras = `
+        <ellipse cx="70" cy="20" rx="32" ry="9" fill="#c9cfd6" opacity="0.14" class="drift-cloud"/>
+        <ellipse cx="180" cy="14" rx="40" ry="10" fill="#c9cfd6" opacity="0.10" class="drift-cloud" style="animation-delay:-4s"/>
+        <ellipse cx="300" cy="18" rx="34" ry="9" fill="#c9cfd6" opacity="0.12" class="drift-cloud" style="animation-delay:-8s"/>
+      `;
+    } else if (theme === 'rain' || theme === 'thunder') {
+      extras = `
+        <ellipse cx="80" cy="18" rx="40" ry="11" fill="#3a4c5e" opacity="0.35"/>
+        <ellipse cx="200" cy="14" rx="50" ry="13" fill="#3a4c5e" opacity="0.30"/>
+        <ellipse cx="320" cy="20" rx="38" ry="10" fill="#3a4c5e" opacity="0.32"/>
+        <g stroke="#a0c8ff" stroke-width="0.7" stroke-linecap="round" opacity="0.4">
+          <path d="M40 40l-3 8M90 32l-3 8M140 45l-3 8M190 36l-3 8M240 42l-3 8M290 34l-3 8M340 44l-3 8M380 38l-3 8"/>
+        </g>
+      `;
+      if (theme === 'thunder') {
+        extras += `<path d="M260 20 L245 42 L258 42 L248 62" stroke="#FBBC04" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>`;
+      }
+    }
+
+    const ripples = (theme === 'rain' || theme === 'thunder')
+      ? `<g fill="none" stroke="#8AB4F8" stroke-width="0.7" opacity="0.5">
+           <circle cx="80" cy="85" r="6" class="ripple"/>
+           <circle cx="200" cy="83" r="5" class="ripple" style="animation-delay:0.8s"/>
+           <circle cx="320" cy="85" r="7" class="ripple" style="animation-delay:1.6s"/>
+         </g>`
+      : '';
+
+    const shimmerColor = theme === 'clear' ? '#FBBC04' : '#8AB4F8';
+    const shimmerOpacity = theme === 'clear' ? '0.5' : '0.25';
+
+    return `
+      <svg viewBox="0 0 400 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="lsSky" x1="0" y1="0" x2="0" y2="1">${skyStops[theme] || skyStops.cloudy}</linearGradient>
+          <linearGradient id="lsRiver" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${colors.r1}"/>
+            <stop offset="100%" stop-color="${colors.r2}"/>
+          </linearGradient>
+          <radialGradient id="lsSunGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FBBC04" stop-opacity="0.9"/>
+            <stop offset="55%" stop-color="#FBBC04" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="#FBBC04" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="400" height="90" fill="url(#lsSky)"/>
+        ${extras}
+        <path d="M0 62 Q45 36 92 56 T190 52 T290 58 T400 50 L400 90 L0 90 Z" fill="${colors.h1}" opacity="0.85"/>
+        <path d="M0 72 Q60 48 130 66 T260 62 T400 70 L400 90 L0 90 Z" fill="${colors.h2}"/>
+        <path d="M0 82 Q90 70 175 78 T400 74 L400 90 L0 90 Z" fill="url(#lsRiver)"/>
+        <path d="M0 86 Q80 78 150 84 T290 82 T400 86 L400 90 L0 90 Z" fill="${colors.h3}"/>
+        <g stroke="${shimmerColor}" stroke-width="1" stroke-linecap="round" opacity="${shimmerOpacity}">
+          <path d="M60 84h26M120 82h18M210 82h30M270 80h16"/>
+        </g>
+        ${ripples}
+      </svg>
+    `;
+  }
+
+  function renderParticles(theme) {
+    try {
+      const container = document.getElementById('weather-particles');
+      if (!container) return;
+      container.innerHTML = '';
+      if (theme === 'rain' || theme === 'thunder') {
+        const count = theme === 'thunder' ? 32 : 22;
+        for (let i = 0; i < count; i++) {
+          const d = document.createElement('div');
+          d.className = 'raindrop';
+          d.style.left = (Math.random() * 100) + '%';
+          d.style.animationDelay = (-Math.random() * 1.5) + 's';
+          d.style.animationDuration = (0.6 + Math.random() * 0.8) + 's';
+          d.style.height = (10 + Math.random() * 10) + 'px';
+          d.style.opacity = (0.5 + Math.random() * 0.5).toString();
+          container.appendChild(d);
+        }
+      }
+    } catch (e) { console.error('[Particles]', e); }
+  }
+
+  function manageLightning(theme) {
+    try {
+      if (state.lightningTimer) {
+        clearInterval(state.lightningTimer);
+        state.lightningTimer = null;
+      }
+      const overlay = document.getElementById('lightning-overlay');
+      if (overlay) overlay.classList.remove('flash');
+      if (theme !== 'thunder') return;
+
+      const flash = () => {
+        if (!overlay) return;
+        overlay.classList.remove('flash');
+        void overlay.offsetWidth;
+        overlay.classList.add('flash');
+        setTimeout(() => overlay.classList.remove('flash'), 420);
+      };
+      state.lightningTimer = setInterval(flash, 4000 + Math.random() * 3000);
+      setTimeout(flash, 800);
+    } catch (e) { console.error('[Lightning]', e); }
+  }
+
+  function applyWeatherTheme(theme) {
+    try {
+      state.theme = theme;
+      const hero = document.getElementById('weather-hero');
+      if (!hero) return;
+      hero.classList.remove('theme-clear', 'theme-cloudy', 'theme-rain', 'theme-thunder');
+      hero.classList.add('theme-' + theme);
+
+      const landscape = document.getElementById('landscape');
+      if (landscape) landscape.innerHTML = getLandscapeSVG(theme);
+
+      renderParticles(theme);
+      manageLightning(theme);
+    } catch (e) { console.error('[applyWeatherTheme]', e); }
+  }
+
+  /* ----------------------------------------------------------------
+     13. FLOOD IMPACT SUMMARY
+     ---------------------------------------------------------------- */
+  const IMPACT_CATEGORIES = [
+    { min: 10,  level: 'danger', label: 'Dampak Berat',      message: 'Risiko genangan tinggi & kenaikan debit sungai signifikan.' },
+    { min: 5,   level: 'warn',   label: 'Dampak Signifikan', message: 'Waspadai genangan di titik rawan & luapan drainase.' },
+    { min: 2,   level: 'warn',   label: 'Dampak Sedang',     message: 'Drainase masih aman, waspadai genangan lokal.' },
+    { min: 0.5, level: 'safe',   label: 'Dampak Ringan',     message: 'Drainase lingkungan masih aman, tidak ada risiko banjir.' },
+    { min: -1,  level: 'safe',   label: 'Aman',              message: 'Tidak ada hujan signifikan dalam 24 jam ke depan.' }
+  ];
+
+  function updateFloodImpact(weather) {
+    try {
+      const idx = findCurrentHourIndex(weather.hourly, weather.current.time);
+      const hours = [];
+      for (let i = idx; i < idx + 24 && i < weather.hourly.time.length; i++) {
+        hours.push({
+          precip: weather.hourly.precipitation[i] || 0,
+          prob: weather.hourly.precipitation_probability[i] || 0
+        });
+      }
+      const maxPrecip = Math.max(...hours.map(h => h.precip), 0);
+      const total24 = hours.reduce((a, h) => a + h.precip, 0);
+      const cat = IMPACT_CATEGORIES.find(c => maxPrecip >= c.min) || IMPACT_CATEGORIES[IMPACT_CATEGORIES.length - 1];
+
+      const badge = document.getElementById('flood-impact-badge');
+      if (badge) {
+        badge.className = `flood-impact-badge ${cat.level}`;
+        badge.innerHTML = `
+          <span class="fi-label">${escapeHtml(cat.label)}</span>
+          <span class="fi-desc">${escapeHtml(cat.message)}</span>
+          <span class="fi-metric">Curah maks ${maxPrecip.toFixed(1)} mm/jam · Total ${total24.toFixed(1)} mm (24 jam)</span>
+        `;
+      }
+    } catch (e) { console.error('[FloodImpact]', e); }
+  }
+
+  /* ----------------------------------------------------------------
+     14. RENDER: BERANDA
      ---------------------------------------------------------------- */
   function updateBeranda(weather, risk, cityName) {
     try {
@@ -762,57 +969,33 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ----------------------------------------------------------------
-     13. RENDER: WEATHER PAGE
+     15. RENDER: WEATHER PAGE
      ---------------------------------------------------------------- */
-  function updateWeatherPage(weather, risk, cityLabel) {
-    try {
-      const locEl = $('#weather-location');
-      if (locEl) locEl.textContent = cityLabel || 'Lokasi Anda';
-
-      const cur = weather.current;
-      const info = weatherCodeToInfo(cur.weather_code);
-
-      const tempEl = $('#cur-temp');
-      if (tempEl) tempEl.textContent = Math.round(cur.temperature_2m);
-
-      const feelsEl = $('#cur-feels');
-      if (feelsEl) feelsEl.textContent = Math.round(cur.apparent_temperature);
-
-      const condEl = $('#cur-cond');
-      if (condEl) condEl.textContent = info.text;
-
-      const heroIconEl = $('#hero-weather-icon');
-      if (heroIconEl) heroIconEl.innerHTML = iconSVG(info.icon);
-
-      renderHourlyStrip(weather);
-      renderDailyForecast(weather);
-      updateAlert(weather);
-      updatePrecipAccordion(weather, risk);
-      updateWindAccordion(weather);
-      updateHumidityAccordion(weather);
-
-      const rptLoc = $('#report-location');
-      if (rptLoc) rptLoc.placeholder = `Nama jalan / kelurahan di ${cityLabel}...`;
-    } catch (e) { console.error('[WeatherPage]', e); }
-  }
-
-  function renderHourlyStrip(weather) {
+  function renderHourlyStrip(weather, dayIdx = 0) {
     const strip = $('#hourly-strip');
     if (!strip) return;
-    const idx = findCurrentHourIndex(weather.hourly, weather.current.time);
+
+    let startIdx;
+    if (dayIdx === 0) {
+      startIdx = findCurrentHourIndex(weather.hourly, weather.current.time);
+    } else {
+      startIdx = Math.min(dayIdx * 24 + 6, weather.hourly.time.length - 1);
+    }
+
     const items = [];
     for (let i = 0; i < 6; i++) {
-      const h = idx + i;
+      const h = startIdx + i;
       if (h >= weather.hourly.time.length) break;
       const iso = weather.hourly.time[h];
       const temp = Math.round(weather.hourly.temperature_2m[h]);
       const code = weather.hourly.weather_code[h];
       const info = weatherCodeToInfo(code);
+      const isNow = (i === 0 && dayIdx === 0);
       items.push(`
-        <div class="hourly-item ${i === 0 ? 'now' : ''}">
+        <div class="hourly-item ${isNow ? 'now' : ''}">
           <span class="h-temp">${temp}°</span>
           <span class="h-icon">${iconSVG(info.icon)}</span>
-          <span class="h-label">${formatHourLabel(iso, i === 0)}</span>
+          <span class="h-label">${formatHourLabel(iso, isNow)}</span>
         </div>`);
     }
     strip.innerHTML = items.join('');
@@ -837,14 +1020,14 @@ document.addEventListener('DOMContentLoaded', () => {
         </button>`);
     }
     strip.innerHTML = items.join('');
-    updateDayDetail(weather, 0);
 
     $$('.day-card', strip).forEach(card => {
       card.addEventListener('click', () => {
         const idx = Number(card.dataset.dayidx);
         $$('.day-card', strip).forEach(c => c.classList.remove('active'));
         card.classList.add('active');
-        updateDayDetail(weather, idx);
+        state.selectedDayIdx = idx;
+        applyDayForecast(weather, idx);
       });
     });
   }
@@ -864,6 +1047,77 @@ document.addEventListener('DOMContentLoaded', () => {
       (prob !== undefined ? ` · Peluang hujan <span style="color:var(--accent);font-weight:600">${prob}%</span>` : '');
   }
 
+  function applyDayForecast(weather, dayIdx) {
+    try {
+      state.selectedDayIdx = dayIdx;
+      const dayCode = weather.daily.weather_code[dayIdx];
+      const dayInfo = weatherCodeToInfo(dayCode);
+      const theme = getWeatherTheme(dayCode);
+
+      // 1) Theme + landscape + particles
+      applyWeatherTheme(theme);
+
+      // 2) Hourly strip
+      renderHourlyStrip(weather, dayIdx);
+
+      // 3) Hero temp / condition / feels
+      if (dayIdx === 0) {
+        const cur = weather.current;
+        const curInfo = weatherCodeToInfo(cur.weather_code);
+        const tempEl = $('#cur-temp');
+        const condEl = $('#cur-cond');
+        const iconEl = $('#hero-weather-icon');
+        const feelsRow = $('#cur-feels-row');
+        if (tempEl) tempEl.textContent = Math.round(cur.temperature_2m);
+        if (condEl) condEl.textContent = curInfo.text;
+        if (iconEl) iconEl.innerHTML = iconSVG(curInfo.icon);
+        if (feelsRow) feelsRow.innerHTML = `Terasa seperti <span id="cur-feels">${Math.round(cur.apparent_temperature)}</span>°`;
+      } else {
+        const hi = Math.round(weather.daily.temperature_2m_max[dayIdx]);
+        const lo = Math.round(weather.daily.temperature_2m_min[dayIdx]);
+        const tempEl = $('#cur-temp');
+        const condEl = $('#cur-cond');
+        const iconEl = $('#hero-weather-icon');
+        const feelsRow = $('#cur-feels-row');
+        if (tempEl) tempEl.textContent = hi;
+        if (condEl) condEl.textContent = dayInfo.text;
+        if (iconEl) iconEl.innerHTML = iconSVG(dayInfo.icon);
+        if (feelsRow) feelsRow.innerHTML = `Min ${lo}° · Maks ${hi}°`;
+      }
+
+      // 4) Day detail text
+      updateDayDetail(weather, dayIdx);
+    } catch (e) { console.error('[applyDayForecast]', e); }
+  }
+
+  function updateWeatherPage(weather, risk, cityLabel) {
+    try {
+      const locEl = $('#weather-location');
+      if (locEl) locEl.textContent = cityLabel || 'Lokasi Anda';
+
+      // Initial render for day 0
+      applyDayForecast(weather, 0);
+
+      // Daily cards
+      renderDailyForecast(weather);
+
+      // Alert banner (current/next-6h)
+      updateAlert(weather);
+
+      // Flood impact badge (current/next-24h)
+      updateFloodImpact(weather);
+
+      // Accordions
+      updatePrecipAccordion(weather, risk);
+      updateWindAccordion(weather);
+      updateHumidityAccordion(weather);
+
+      // Report form placeholder
+      const rptLoc = $('#report-location');
+      if (rptLoc) rptLoc.placeholder = `Nama jalan / kelurahan di ${cityLabel}...`;
+    } catch (e) { console.error('[WeatherPage]', e); }
+  }
+
   function updateAlert(weather) {
     const msg = generateAlertMessage(weather);
     const titleEl = $('#alert-title');
@@ -879,8 +1133,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const times = weather.hourly.time.slice(idx, idx + 6);
     const maxProb = Math.max(...probs, 0);
 
+    // 24h total accumulation
+    const next24Precip = weather.hourly.precipitation.slice(idx, idx + 24);
+    const total24 = next24Precip.reduce((a, b) => a + (b || 0), 0);
+    const maxHour = next24Precip.length ? Math.max(...next24Precip) : 0;
+
     const subEl = $('#precip-sub');
-    if (subEl) subEl.textContent = `${maxProb}% peluang hujan`;
+    if (subEl) {
+      subEl.textContent = `${maxProb}% · Maks ${maxHour.toFixed(1)} mm/jam · Total ${total24.toFixed(1)} mm (24 jam)`;
+    }
 
     const barsEl = $('#rain-bars');
     const labelsEl = $('#rain-labels');
@@ -965,7 +1226,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ----------------------------------------------------------------
-     14. RENDER: TMA CHART
+     16. RENDER: TMA CHART
      ---------------------------------------------------------------- */
   function updateChart(risk) {
     try {
@@ -1041,7 +1302,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ----------------------------------------------------------------
-     15. MAP
+     17. MAP
      ---------------------------------------------------------------- */
   function initMap(lat, lon) {
     try {
@@ -1092,7 +1353,6 @@ document.addEventListener('DOMContentLoaded', () => {
       [user, zones, sensors, shelters].forEach(g => state.map.removeLayer(g));
 
       const f = state.mapFilter;
-      // User location is ALWAYS visible so the map stays oriented
       user.addTo(state.map);
 
       if (f === 'all' || f === 'sensors') sensors.addTo(state.map);
@@ -1134,7 +1394,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const { user, zones, sensors, shelters } = state.mapLayers;
       user.clearLayers(); zones.clearLayers(); sensors.clearLayers(); shelters.clearLayers();
 
-      // User location
       const userLabel = state.locationSource === 'gps' ? 'Lokasi Anda' : city;
       const userMarker = L.marker([lat, lon], {
         icon: L.divIcon({
@@ -1150,7 +1409,6 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>`);
       user.addLayer(userMarker);
 
-      // Sensors
       generateSensors(lat, lon, city || 'Lokal', risk).forEach(s => {
         const color = { safe: '#34A853', warn: '#FBBC04', danger: '#EA4335' }[s.status] || '#34A853';
         const m = L.marker([s.lat, s.lng], { icon: pinIcon(color) });
@@ -1162,7 +1420,6 @@ document.addEventListener('DOMContentLoaded', () => {
         sensors.addLayer(m);
       });
 
-      // Zones
       generateZones(lat, lon, risk).forEach(z => {
         const c = L.circle([z.lat, z.lng], {
           radius: z.radius, color: '#EA4335', weight: 1.4, opacity: 0.7,
@@ -1176,7 +1433,6 @@ document.addEventListener('DOMContentLoaded', () => {
         zones.addLayer(c);
       });
 
-      // Shelters
       generateShelters(lat, lon, city || 'Lokal').forEach(s => {
         const m = L.marker([s.lat, s.lng], { icon: shelterIcon() });
         m.bindPopup(`<div style="min-width:140px">
@@ -1189,7 +1445,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       applyMapFilter();
 
-      // Fit bounds to all visible markers
       try {
         const bounds = L.latLngBounds([[lat, lon]]);
         Object.values(state.mapLayers).forEach(g => {
@@ -1209,7 +1464,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ----------------------------------------------------------------
-     16. RENDER: CITIZEN REPORTS
+     18. RENDER: CITIZEN REPORTS
      ---------------------------------------------------------------- */
   function renderFeed() {
     const feed = document.getElementById('report-feed');
@@ -1241,7 +1496,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ----------------------------------------------------------------
-     17. LOAD FOR LOCATION
+     19. LOAD FOR LOCATION
      ---------------------------------------------------------------- */
   function updateLocationLabels(name) {
     const homeLoc = document.getElementById('home-location');
@@ -1279,7 +1534,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ----------------------------------------------------------------
-     18. GEOLOCATION
+     20. GEOLOCATION
      ---------------------------------------------------------------- */
   function setGpsLoading(loading) {
     const btn = document.getElementById('gps-refresh');
@@ -1335,7 +1590,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   /* ----------------------------------------------------------------
-     19. WEATHER SEARCH
+     21. WEATHER SEARCH
      ---------------------------------------------------------------- */
   try {
     const searchInput = document.getElementById('city-search');
@@ -1407,7 +1662,7 @@ document.addEventListener('DOMContentLoaded', () => {
   } catch (e) { console.error('[Search]', e); }
 
   /* ----------------------------------------------------------------
-     20. GPS REFRESH BUTTON
+     22. GPS REFRESH BUTTON
      ---------------------------------------------------------------- */
   try {
     const gpsBtn = document.getElementById('gps-refresh');
@@ -1417,7 +1672,7 @@ document.addEventListener('DOMContentLoaded', () => {
   } catch (e) { console.error('[GPS btn]', e); }
 
   /* ----------------------------------------------------------------
-     21. BOOT SEQUENCE
+     23. BOOT SEQUENCE
      ---------------------------------------------------------------- */
   (async function boot() {
     // 1) Load fallback (Jakarta) immediately so the UI is never blank
