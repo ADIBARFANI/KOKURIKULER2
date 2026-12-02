@@ -35,12 +35,98 @@ body {
 
 ::selection { background: rgba(138,180,248,.35); }
 
-/* ---------- FORCED page visibility ---------- */
-.page-section { display: none !important; }
-.page-section.active { display: block !important; animation: fadeIn 0.25s ease; }
+/* ================================================================
+   SPLASH SCREEN
+   ================================================================ */
+#splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #121212;
+  transition: opacity 0.5s ease;
+  /* CSS fallback: auto-hide in case JS is slow or fails */
+  animation: splashFallbackHide 0.5s ease 3s forwards;
+}
+#splash-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes splashFallbackHide {
+  to { opacity: 0; pointer-events: none; visibility: hidden; }
+}
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
+.splash-emblem {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  display: grid;
+  place-items: center;
+}
+.splash-emblem svg {
+  width: 52px;
+  height: 52px;
+  position: relative;
+  z-index: 2;
+  animation: waveBob 1.8s ease-in-out infinite;
+}
+@keyframes waveBob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
+}
+.splash-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(138,180,248,.35);
+  animation: splashRing 2.2s ease-out infinite;
+}
+.splash-ring:nth-child(2) { animation-delay: 0.73s; }
+.splash-ring:nth-child(3) { animation-delay: 1.46s; }
+@keyframes splashRing {
+  0%   { transform: scale(0.5); opacity: 0.75; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.splash-text {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 5px;
+  color: var(--text);
+  margin-left: 5px; /* offset for letter-spacing */
+}
+.splash-sub {
+  font-size: 11px;
+  color: var(--text-2);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+/* ================================================================
+   PAGE VISIBILITY + STAGGERED ENTRANCE
+   ================================================================ */
+.page-section { display: none !important; }
+.page-section.active { display: block !important; }
+
+.page-section.active > * {
+  animation: slideUpFade 0.55s cubic-bezier(.22,.61,.36,1) both;
+}
+.page-section.active > *:nth-child(1)  { animation-delay: 0.04s; }
+.page-section.active > *:nth-child(2)  { animation-delay: 0.08s; }
+.page-section.active > *:nth-child(3)  { animation-delay: 0.12s; }
+.page-section.active > *:nth-child(4)  { animation-delay: 0.16s; }
+.page-section.active > *:nth-child(5)  { animation-delay: 0.20s; }
+.page-section.active > *:nth-child(6)  { animation-delay: 0.24s; }
+.page-section.active > *:nth-child(7)  { animation-delay: 0.28s; }
+.page-section.active > *:nth-child(8)  { animation-delay: 0.32s; }
+.page-section.active > *:nth-child(9)  { animation-delay: 0.36s; }
+.page-section.active > *:nth-child(10) { animation-delay: 0.40s; }
+
+@keyframes slideUpFade {
+  from { opacity: 0; transform: translateY(16px); }
   to   { opacity: 1; transform: none; }
 }
 
@@ -444,12 +530,9 @@ body {
   margin-bottom: 14px;
   position: relative;
 }
-
-/* Dark-mode filter on standard OSM tiles (keeps required tile URL) */
 .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.86) saturate(0.65);
 }
-
 .leaflet-container {
   background: #1a1a1e;
   font-family: 'Inter', sans-serif;
@@ -480,7 +563,6 @@ body {
 }
 .leaflet-bar a:hover { background: var(--surface-3) !important; }
 
-/* User pulse marker */
 .user-pulse {
   width: 20px; height: 20px;
   border-radius: 50%;
@@ -495,7 +577,6 @@ body {
   100% { box-shadow: 0 0 0 0 rgba(138,180,248,0), 0 4px 12px rgba(0,0,0,0.5); }
 }
 
-/* Map recenter button */
 .map-recenter-btn {
   position: absolute;
   bottom: 16px;
@@ -612,6 +693,7 @@ body {
   margin: 6px 0 0;
 }
 
+/* ---------- Alert card with flood impact ---------- */
 .alert-card {
   display: flex;
   gap: 12px;
@@ -620,6 +702,10 @@ body {
   background: var(--surface);
   border: 1px solid var(--border);
   margin-bottom: 16px;
+}
+.alert-card-body {
+  flex: 1;
+  min-width: 0;
 }
 .alert-card h3 {
   font-size: 13.5px;
@@ -634,18 +720,191 @@ body {
   line-height: 1.6;
 }
 
+.flood-impact-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(255,255,255,.05);
+  font-size: 11px;
+  line-height: 1.5;
+  transition: background-color .3s ease, border-color .3s ease;
+}
+.flood-impact-badge .fi-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+  background: rgba(154,160,166,.18);
+  color: var(--text-2);
+}
+.flood-impact-badge .fi-desc {
+  color: var(--text-2);
+  flex: 1;
+  min-width: 0;
+}
+.flood-impact-badge .fi-metric {
+  display: block;
+  width: 100%;
+  font-size: 10.5px;
+  color: var(--text);
+  font-weight: 600;
+  margin-top: 2px;
+}
+.flood-impact-badge.safe   { background: rgba(52,168,83,.06);  border-color: rgba(52,168,83,.18); }
+.flood-impact-badge.safe   .fi-label { background: rgba(52,168,83,.18);  color: var(--safe); }
+.flood-impact-badge.warn   { background: rgba(251,188,4,.06);  border-color: rgba(251,188,4,.18); }
+.flood-impact-badge.warn   .fi-label { background: rgba(251,188,4,.18);  color: var(--warn); }
+.flood-impact-badge.danger { background: rgba(234,67,53,.06);  border-color: rgba(234,67,53,.18); }
+.flood-impact-badge.danger .fi-label { background: rgba(234,67,53,.18);  color: var(--danger); }
+
+/* ---------- Weather hero with dynamic themes ---------- */
 .weather-hero {
+  position: relative;
   padding: 0;
   overflow: hidden;
   border-radius: 28px;
   margin-bottom: 18px;
+  transition: background .8s ease, border-color .5s ease;
 }
+
+/* Theme gradients */
+.weather-hero.theme-clear {
+  background: linear-gradient(155deg, #1b2838 0%, #2a3442 50%, #2b241d 100%);
+  border-color: rgba(251,188,4,.10);
+}
+.weather-hero.theme-cloudy {
+  background: linear-gradient(155deg, #1e2229 0%, #232830 50%, #282c34 100%);
+  border-color: rgba(180,190,200,.08);
+}
+.weather-hero.theme-rain {
+  background: linear-gradient(155deg, #16242f 0%, #1a2733 50%, #1c2833 100%);
+  border-color: rgba(138,180,248,.10);
+}
+.weather-hero.theme-thunder {
+  background: linear-gradient(155deg, #191828 0%, #1f1c26 50%, #231d2b 100%);
+  border-color: rgba(180,170,220,.10);
+}
+
+/* Ambient glow for clear theme */
+.weather-hero.theme-clear::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 72% 18%, rgba(251,188,4,.14), transparent 55%);
+  animation: ambientPulse 6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+@keyframes ambientPulse {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 1; }
+}
+
+/* Particles layer (rain drops) */
+.weather-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.raindrop {
+  position: absolute;
+  top: -20px;
+  width: 1.6px;
+  height: 16px;
+  background: linear-gradient(to bottom, transparent, rgba(160,200,255,.55));
+  border-radius: 2px;
+  animation: raindropFall 1s linear infinite;
+}
+@keyframes raindropFall {
+  0%   { transform: translateY(-20px); opacity: 0; }
+  15%  { opacity: 1; }
+  100% { transform: translateY(420px); opacity: 0; }
+}
+
+/* Lightning overlay */
+.lightning-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(220,230,255,0);
+  pointer-events: none;
+  z-index: 5;
+}
+.lightning-overlay.flash {
+  animation: lightningFlash 0.4s ease-out;
+}
+@keyframes lightningFlash {
+  0%   { background: rgba(220,230,255,0); }
+  15%  { background: rgba(220,230,255,.55); }
+  40%  { background: rgba(220,230,255,.15); }
+  60%  { background: rgba(220,230,255,.4); }
+  100% { background: rgba(220,230,255,0); }
+}
+
+/* Content layers above particles */
 .weather-main {
+  position: relative;
+  z-index: 4;
   display: flex;
   align-items: flex-start;
   gap: 12px;
   padding: 20px 20px 0;
 }
+.hourly-strip {
+  position: relative;
+  z-index: 4;
+}
+.landscape {
+  position: relative;
+  z-index: 1;
+  margin-top: 4px;
+  line-height: 0;
+}
+
+/* Sun glow pulse (clear) */
+.theme-clear .sun-glow {
+  animation: sunPulse 4s ease-in-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+@keyframes sunPulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(1.10); }
+}
+
+/* Cloud drift (cloudy) */
+.theme-cloudy .drift-cloud {
+  animation: cloudDrift 14s ease-in-out infinite alternate;
+}
+@keyframes cloudDrift {
+  from { transform: translateX(-6px); }
+  to   { transform: translateX(6px); }
+}
+
+/* Ripples (rain / thunder) */
+.theme-rain .ripple,
+.theme-thunder .ripple {
+  animation: rippleExpand 2.5s ease-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+@keyframes rippleExpand {
+  0%   { transform: scale(0.4); opacity: 0.7; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* Weather main typography */
 .temp-big {
   font-size: 56px;
   font-weight: 300;
@@ -693,7 +952,7 @@ body {
   border-radius: 16px;
   min-width: 62px;
 }
-.hourly-item.now { background: rgba(255,255,255,.06); }
+.hourly-item.now { background: rgba(255,255,255,.07); }
 
 .h-temp { font-size: 12.5px; font-weight: 700; }
 .h-icon { width: 24px; height: 24px; }
@@ -702,10 +961,9 @@ body {
 .hourly-item.now .h-label { color: var(--text); font-weight: 600; }
 
 /* Landscape */
-.landscape { margin-top: 4px; line-height: 0; }
 .landscape svg { display: block; width: 100%; height: 86px; }
 
-/* Daily */
+/* Daily forecast */
 .daily-strip {
   display: flex;
   gap: 8px;
@@ -1090,7 +1348,7 @@ body {
   background: var(--surface);
   border: 1px solid var(--border);
   margin-bottom: 10px;
-  animation: fadeIn .3s ease;
+  animation: slideUpFade .3s ease;
 }
 .report-top {
   display: flex;
