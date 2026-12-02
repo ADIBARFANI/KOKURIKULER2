@@ -15,6 +15,24 @@
 </head>
 <body>
 
+<!-- ============================================================
+     SPLASH SCREEN
+     ============================================================ -->
+<div id="splash-screen" aria-hidden="true">
+  <div class="splash-emblem">
+    <div class="splash-ring"></div>
+    <div class="splash-ring"></div>
+    <div class="splash-ring"></div>
+    <svg viewBox="0 0 64 64" fill="none" stroke="#8AB4F8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 22c5 0 5-5 10-5s5 5 10 5 5-5 10-5 5 5 10 5 5-5 10-5 5 5 10 5"/>
+      <path d="M6 34c5 0 5-5 10-5s5 5 10 5 5-5 10-5 5 5 10 5 5-5 10-5 5 5 10 5"/>
+      <path d="M6 46c5 0 5-5 10-5s5 5 10 5 5-5 10-5 5 5 10 5 5-5 10-5 5 5 10 5"/>
+    </svg>
+  </div>
+  <div class="splash-text">SIRANA</div>
+  <div class="splash-sub">Peringatan Dini Banjir</div>
+</div>
+
 <main class="app-shell">
 
   <!-- ============================================================
@@ -221,17 +239,26 @@
       <p class="weather-loc" id="weather-location">Mendeteksi lokasi...</p>
     </div>
 
+    <!-- Alert banner with flood impact badge -->
     <div class="alert-card">
       <span class="icon-badge blue">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 13.4a4 4 0 0 1-.4-7.97 5.5 5.5 0 0 1 10.62-1.1A3.75 3.75 0 0 1 17.5 13.4h-10.9Z"/><path d="M8 16.5v2.4M12 16.5v2.4M16 16.5v2.4"/></svg>
       </span>
-      <div>
+      <div class="alert-card-body">
         <h3 id="alert-title">Memuat prakiraan cuaca...</h3>
         <p id="alert-sub">Data cuaca sedang diambil dari satelit.</p>
+        <div id="flood-impact-badge" class="flood-impact-badge safe">
+          <span class="fi-label">Memuat...</span>
+          <span class="fi-desc">Menghitung dampak potensi banjir...</span>
+        </div>
       </div>
     </div>
 
-    <div class="card weather-hero">
+    <!-- Weather hero card -->
+    <div class="card weather-hero" id="weather-hero">
+      <div class="weather-particles" id="weather-particles"></div>
+      <div class="lightning-overlay" id="lightning-overlay"></div>
+
       <div class="weather-main">
         <div style="display:flex;align-items:flex-start">
           <span class="temp-big" id="cur-temp">—</span>
@@ -244,36 +271,30 @@
 
         <div class="weather-meta">
           <p class="weather-cond" id="cur-cond">Memuat</p>
-          <p class="weather-feels">Terasa seperti <span id="cur-feels">—</span>°</p>
+          <p class="weather-feels" id="cur-feels-row">Terasa seperti <span id="cur-feels">—</span>°</p>
         </div>
       </div>
 
       <div class="hourly-strip" id="hourly-strip"></div>
 
-      <div class="landscape" aria-hidden="true">
+      <div class="landscape" id="landscape" aria-hidden="true">
+        <!-- Fallback SVG; replaced dynamically by app.js per theme -->
         <svg viewBox="0 0 400 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#26303c"/>
-              <stop offset="100%" stop-color="#3b5364"/>
+            <linearGradient id="fbSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e2229"/>
+              <stop offset="100%" stop-color="#282c34"/>
             </linearGradient>
-            <linearGradient id="riverGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#4b7fa8"/>
-              <stop offset="100%" stop-color="#2c5875"/>
+            <linearGradient id="fbRiver" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3d5f78"/>
+              <stop offset="100%" stop-color="#2a4459"/>
             </linearGradient>
           </defs>
-          <rect width="400" height="90" fill="url(#skyGrad)"/>
-          <circle cx="322" cy="26" r="12" fill="#FBBC04" opacity=".85"/>
-          <circle cx="322" cy="26" r="19" fill="#FBBC04" opacity=".1"/>
-          <ellipse cx="70" cy="20" rx="28" ry="8" fill="#ffffff" opacity=".06"/>
-          <ellipse cx="300" cy="16" rx="24" ry="7" fill="#ffffff" opacity=".05"/>
-          <path d="M0 62 Q45 36 92 56 T190 52 T290 58 T400 50 L400 90 L0 90 Z" fill="#2f6b45" opacity=".85"/>
-          <path d="M0 72 Q60 48 130 66 T260 62 T400 70 L400 90 L0 90 Z" fill="#245434"/>
-          <path d="M0 82 Q90 70 175 78 T400 74 L400 90 L0 90 Z" fill="url(#riverGrad)"/>
-          <path d="M0 86 Q80 78 150 84 T290 82 T400 86 L400 90 L0 90 Z" fill="#1a3d24"/>
-          <g stroke="#8AB4F8" stroke-width="1.2" stroke-linecap="round" opacity=".35">
-            <path d="M60 83h26M120 80h18M210 80h30M270 78h16"/>
-          </g>
+          <rect width="400" height="90" fill="url(#fbSky)"/>
+          <path d="M0 62 Q45 36 92 56 T190 52 T290 58 T400 50 L400 90 L0 90 Z" fill="#3a4a48" opacity=".85"/>
+          <path d="M0 72 Q60 48 130 66 T260 62 T400 70 L400 90 L0 90 Z" fill="#2c3a38"/>
+          <path d="M0 82 Q90 70 175 78 T400 74 L400 90 L0 90 Z" fill="url(#fbRiver)"/>
+          <path d="M0 86 Q80 78 150 84 T290 82 T400 86 L400 90 L0 90 Z" fill="#1f2b2a"/>
         </svg>
       </div>
     </div>
